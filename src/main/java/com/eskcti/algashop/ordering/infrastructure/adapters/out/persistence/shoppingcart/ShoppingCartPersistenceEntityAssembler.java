@@ -1,6 +1,9 @@
 package com.eskcti.algashop.ordering.infrastructure.adapters.out.persistence.shoppingcart;
 
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
@@ -30,13 +33,19 @@ public class ShoppingCartPersistenceEntityAssembler {
     persistenceEntity.setTotalItems(shoppingCart.totalItems().value());
     persistenceEntity.setCreatedAt(shoppingCart.createdAt());
     persistenceEntity.setVersion(shoppingCart.version());
-    persistenceEntity.replaceItems(toOrderItemsEntities(shoppingCart.items()));
+    persistenceEntity.replaceItems(toOrderItemsEntities(shoppingCart.items(), persistenceEntity.getItems()));
     persistenceEntity.addEvents(shoppingCart.domainEvents());
     return persistenceEntity;
   }
 
-  private Set<ShoppingCartItemPersistenceEntity> toOrderItemsEntities(Set<ShoppingCartItem> source) {
-    return source.stream().map(i -> this.mergeItem(new ShoppingCartItemPersistenceEntity(), i))
+  private Set<ShoppingCartItemPersistenceEntity> toOrderItemsEntities(Set<ShoppingCartItem> source,
+      Set<ShoppingCartItemPersistenceEntity> currentItems) {
+    Map<UUID, ShoppingCartItemPersistenceEntity> currentItemsById = currentItems.stream()
+        .collect(Collectors.toMap(ShoppingCartItemPersistenceEntity::getId, Function.identity()));
+
+    return source.stream()
+        .map(i -> this.mergeItem(
+            currentItemsById.getOrDefault(i.id().value(), new ShoppingCartItemPersistenceEntity()), i))
         .collect(Collectors.toSet());
   }
 
