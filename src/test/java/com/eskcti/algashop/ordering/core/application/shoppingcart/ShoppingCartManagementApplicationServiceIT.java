@@ -2,6 +2,7 @@ package com.eskcti.algashop.ordering.core.application.shoppingcart;
 
 import com.eskcti.algashop.ordering.core.application.AbstractApplicationIT;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -258,5 +259,65 @@ class ShoppingCartManagementApplicationServiceIT extends AbstractApplicationIT {
 
     Assertions.assertThatExceptionOfType(ShoppingCartNotFoundException.class)
         .isThrownBy(() -> service.delete(nonExistingCartId));
+  }
+
+  @Test
+  void shouldChangeProductAvailabilityInShoppingCartsContainingTheProduct() {
+    Product product = ProductTestDataBuilder.aProduct().inStock(true).build();
+    ShoppingCart shoppingCart = persistShoppingCartWithProduct(product);
+
+    service.changeProductAvailability(product.id().value(), false);
+
+    ShoppingCart updatedCart = shoppingCarts.ofId(shoppingCart.id()).orElseThrow();
+    Assertions.assertThat(updatedCart.findItem(product.id()).isAvailable()).isFalse();
+  }
+
+  @Test
+  void shouldIgnoreProductAvailabilityChangeWhenNoShoppingCartContainsTheProduct() {
+    Product product = ProductTestDataBuilder.aProduct().inStock(true).build();
+    ShoppingCart shoppingCart = persistShoppingCartWithProduct(product);
+
+    service.changeProductAvailability(UUID.randomUUID(), false);
+
+    ShoppingCart unchangedCart = shoppingCarts.ofId(shoppingCart.id()).orElseThrow();
+    Assertions.assertThat(unchangedCart.findItem(product.id()).isAvailable()).isTrue();
+  }
+
+  @Test
+  void shouldRefreshProductPriceInShoppingCartsContainingTheProduct() {
+    Product product = ProductTestDataBuilder.aProduct().inStock(true).build();
+    ShoppingCart shoppingCart = persistShoppingCartWithProduct(product);
+    BigDecimal newPrice = new BigDecimal("2500.00");
+
+    service.refreshProductPrice(product.id().value(), newPrice);
+
+    ShoppingCart updatedCart = shoppingCarts.ofId(shoppingCart.id()).orElseThrow();
+    ShoppingCartItem updatedItem = updatedCart.findItem(product.id());
+    Assertions.assertThat(updatedItem.price().value()).isEqualByComparingTo(newPrice);
+    Assertions.assertThat(updatedCart.totalAmount().value())
+        .isEqualByComparingTo(newPrice.multiply(BigDecimal.valueOf(updatedItem.quantity().value())));
+  }
+
+  @Test
+  void shouldIgnoreProductPriceRefreshWhenNoShoppingCartContainsTheProduct() {
+    Product product = ProductTestDataBuilder.aProduct().inStock(true).build();
+    ShoppingCart shoppingCart = persistShoppingCartWithProduct(product);
+    BigDecimal originalPrice = shoppingCart.findItem(product.id()).price().value();
+
+    service.refreshProductPrice(UUID.randomUUID(), new BigDecimal("2500.00"));
+
+    ShoppingCart unchangedCart = shoppingCarts.ofId(shoppingCart.id()).orElseThrow();
+    Assertions.assertThat(unchangedCart.findItem(product.id()).price().value())
+        .isEqualByComparingTo(originalPrice);
+  }
+
+  private ShoppingCart persistShoppingCartWithProduct(Product product) {
+    Customer customer = CustomerTestDataBuilder.brandNewCustomer().build();
+    customers.add(customer);
+
+    ShoppingCart shoppingCart = ShoppingCart.startShopping(customer.id());
+    shoppingCart.addItem(product, new Quantity(2));
+    shoppingCarts.add(shoppingCart);
+    return shoppingCart;
   }
 }

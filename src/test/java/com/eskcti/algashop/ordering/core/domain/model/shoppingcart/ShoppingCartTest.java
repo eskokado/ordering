@@ -435,4 +435,55 @@ class ShoppingCartTest {
 
     assertThat(cart.domainEvents()).isEmpty();
   }
+
+  @Test
+  void given_shoppingCartWithItem_whenChangeItemAvailability_shouldUpdateItemAvailability() {
+    ShoppingCart cart = ShoppingCartTestDataBuilder.aShoppingCart().build();
+    ShoppingCartItem item = cart.items().iterator().next();
+
+    assertThat(item.isAvailable()).isTrue();
+
+    cart.changeItemAvailability(item.productId(), false);
+
+    assertThat(cart.findItem(item.productId()).isAvailable()).isFalse();
+  }
+
+  @Test
+  void given_shoppingCartWithoutProduct_whenChangeItemAvailability_shouldGenerateException() {
+    ShoppingCart cart = ShoppingCartTestDataBuilder.startShopping();
+
+    Assertions.assertThatExceptionOfType(ShoppingCartDoesNotContainProductException.class)
+        .isThrownBy(() -> cart.changeItemAvailability(new ProductId(), true));
+  }
+
+  @Test
+  void given_shoppingCartWithItem_whenChangeItemPrice_shouldUpdatePriceAndTotals() {
+    ShoppingCart cart = ShoppingCartTestDataBuilder.aShoppingCart().build();
+    ShoppingCartItem item = cart.items().iterator().next();
+    Quantity quantity = item.quantity();
+    Money newPrice = new Money("1500.00");
+
+    cart.changeItemPrice(item.productId(), newPrice);
+
+    ShoppingCartItem changedItem = cart.findItem(item.productId());
+    assertThat(changedItem.price()).isEqualTo(newPrice);
+    assertThat(cart.totalAmount()).isEqualTo(newPrice.multiply(quantity));
+  }
+
+  @Test
+  void given_shoppingCartWithoutProduct_whenChangeItemPrice_shouldGenerateException() {
+    ShoppingCart cart = ShoppingCartTestDataBuilder.startShopping();
+
+    Assertions.assertThatExceptionOfType(ShoppingCartDoesNotContainProductException.class)
+        .isThrownBy(() -> cart.changeItemPrice(new ProductId(), new Money("100.00")));
+  }
+
+  @Test
+  void given_shoppingCartWithItem_whenChangeItemPriceWithNullPrice_shouldGenerateException() {
+    ShoppingCart cart = ShoppingCartTestDataBuilder.aShoppingCart().build();
+    ShoppingCartItem item = cart.items().iterator().next();
+
+    Assertions.assertThatNullPointerException()
+        .isThrownBy(() -> cart.changeItemPrice(item.productId(), null));
+  }
 }

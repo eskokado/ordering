@@ -2,6 +2,7 @@ package com.eskcti.algashop.ordering.infrastructure.adapters.in.web;
 
 import com.eskcti.algashop.ordering.utils.MockJwtDecoderConfig;
 import com.eskcti.algashop.ordering.utils.MockJwtDecoderFactory;
+import com.eskcti.algashop.ordering.utils.TestCacheConfig;
 import com.eskcti.algashop.ordering.utils.TestcontainerPostgreSQLConfig;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.common.ClasspathFileSource;
@@ -28,7 +29,7 @@ import static io.restassured.config.JsonConfig.jsonConfig;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("it")
-@Import({ TestcontainerPostgreSQLConfig.class, MockJwtDecoderConfig.class })
+@Import({ TestcontainerPostgreSQLConfig.class, MockJwtDecoderConfig.class, TestCacheConfig.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Sql(scripts = "classpath:sql/clean-database.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS, config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))
 @Sql(scripts = "classpath:sql/clean-database.sql", executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD, config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))

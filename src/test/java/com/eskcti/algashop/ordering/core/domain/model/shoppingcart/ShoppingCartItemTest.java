@@ -249,4 +249,39 @@ class ShoppingCartItemTest {
                 Assertions.assertThatNullPointerException()
                                 .isThrownBy(() -> cartItem.refresh(null));
         }
+
+        @Test
+        void given_shoppingCartItem_whenChangeAvailability_shouldUpdateAvailability() {
+                ShoppingCartId cartId = new ShoppingCartId();
+                ShoppingCartItem cartItem = ShoppingCartItemTestDataBuilder.brandNewItem(cartId)
+                                .available(true)
+                                .build();
+
+                cartItem.changeAvailability(false);
+
+                assertThat(cartItem.isAvailable()).isFalse();
+        }
+
+        @Test
+        void given_shoppingCartItem_whenChangeItemPrice_shouldUpdatePriceAndTotalAmount() {
+                ShoppingCartId cartId = new ShoppingCartId();
+                ShoppingCartItem cartItem = ShoppingCartItemTestDataBuilder.brandNewItem(cartId)
+                                .price(new Money("50.00"))
+                                .quantity(new Quantity(2))
+                                .build();
+
+                cartItem.changeItemPrice(new Money("75.00"));
+
+                assertThat(cartItem.price()).isEqualTo(new Money("75.00"));
+                assertThat(cartItem.totalAmount()).isEqualTo(new Money("150.00"));
+        }
+
+        @Test
+        void given_shoppingCartItem_whenChangeItemPriceWithNullPrice_shouldGenerateException() {
+                ShoppingCartId cartId = new ShoppingCartId();
+                ShoppingCartItem cartItem = ShoppingCartItemTestDataBuilder.brandNewItem(cartId).build();
+
+                Assertions.assertThatNullPointerException()
+                                .isThrownBy(() -> cartItem.changeItemPrice(null));
+        }
 }

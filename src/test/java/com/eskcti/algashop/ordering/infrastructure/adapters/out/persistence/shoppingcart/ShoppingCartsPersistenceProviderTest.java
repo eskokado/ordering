@@ -198,6 +198,38 @@ class ShoppingCartsPersistenceProviderTest {
     assertInstanceOf(NoSuchFieldException.class, exception.getCause());
   }
 
+  @Test
+  void givenProductId_whenFindAllContainingItem_shouldReturnMappedShoppingCarts() {
+    ShoppingCart cart = ShoppingCartTestDataBuilder.aShoppingCart().build();
+    com.eskcti.algashop.ordering.core.domain.model.product.ProductId productId = cart.items().iterator().next()
+        .productId();
+    ShoppingCartPersistenceEntity firstEntity = new ShoppingCartPersistenceEntity();
+    ShoppingCartPersistenceEntity secondEntity = new ShoppingCartPersistenceEntity();
+
+    when(repository.findAllByItems_productId(productId.value()))
+        .thenReturn(java.util.List.of(firstEntity, secondEntity));
+    when(disassembler.toDomainEntity(firstEntity)).thenReturn(cart);
+    when(disassembler.toDomainEntity(secondEntity)).thenReturn(cart);
+
+    var found = provider.findAllContainingItem(productId);
+
+    assertThat(found).containsExactly(cart, cart);
+    verify(repository).findAllByItems_productId(productId.value());
+  }
+
+  @Test
+  void givenProductIdWithoutShoppingCarts_whenFindAllContainingItem_shouldReturnEmptyList() {
+    com.eskcti.algashop.ordering.core.domain.model.product.ProductId productId =
+        new com.eskcti.algashop.ordering.core.domain.model.product.ProductId();
+
+    when(repository.findAllByItems_productId(productId.value())).thenReturn(java.util.List.of());
+
+    var found = provider.findAllContainingItem(productId);
+
+    assertThat(found).isEmpty();
+    verify(repository).findAllByItems_productId(productId.value());
+  }
+
   private static final class ShoppingCartWithoutDeclaredVersion extends ShoppingCart {
 
     private ShoppingCartWithoutDeclaredVersion(ShoppingCart source) {

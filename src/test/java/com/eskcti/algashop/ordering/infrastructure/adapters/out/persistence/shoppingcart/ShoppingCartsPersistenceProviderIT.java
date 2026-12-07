@@ -19,6 +19,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.eskcti.algashop.ordering.core.domain.model.customer.Customer;
 import com.eskcti.algashop.ordering.core.domain.model.customer.CustomerTestDataBuilder;
 import com.eskcti.algashop.ordering.core.domain.model.customer.Customers;
+import com.eskcti.algashop.ordering.core.domain.model.commons.Quantity;
+import com.eskcti.algashop.ordering.core.domain.model.product.Product;
+import com.eskcti.algashop.ordering.core.domain.model.product.ProductId;
+import com.eskcti.algashop.ordering.core.domain.model.product.ProductTestDataBuilder;
 import com.eskcti.algashop.ordering.core.domain.model.shoppingcart.ShoppingCart;
 import com.eskcti.algashop.ordering.core.domain.model.shoppingcart.ShoppingCarts;
 import com.eskcti.algashop.ordering.infrastructure.adapters.out.persistence.shoppingcart.ShoppingCartPersistenceEntityAssembler;
@@ -173,5 +177,46 @@ class ShoppingCartsPersistenceProviderIT extends AbstractPersistenceIT {
     Optional<ShoppingCart> found = shoppingCarts.ofCustomer(customer.id());
     assertThat(found).isPresent();
     assertThat(found.get().id()).isEqualTo(shoppingCart.id());
+  }
+
+  @Test
+  void givenShoppingCartsWithProduct_whenFindAllContainingItem_thenReturnOnlyMatchingShoppingCarts() {
+    Product product = ProductTestDataBuilder.aProduct().build();
+    Product otherProduct = ProductTestDataBuilder.aProductAltRamMemory().build();
+
+    ShoppingCart shoppingCartWithProduct = persistShoppingCartWithProduct(
+        CustomerTestDataBuilder.existingCustomer().build(), product);
+    persistShoppingCartWithProduct(
+        CustomerTestDataBuilder.existingCustomer()
+            .id(CustomerTestDataBuilder.SECOND_CUSTOMER_ID)
+            .email(CustomerTestDataBuilder.SECOND_CUSTOMER_EMAIL)
+            .build(),
+        otherProduct);
+
+    var found = shoppingCarts.findAllContainingItem(product.id());
+
+    assertThat(found).hasSize(1);
+    assertThat(found.getFirst().id()).isEqualTo(shoppingCartWithProduct.id());
+    assertThat(found.getFirst().findItem(product.id()).productId()).isEqualTo(product.id());
+  }
+
+  @Test
+  void givenNoShoppingCartWithProduct_whenFindAllContainingItem_thenReturnEmptyList() {
+    persistShoppingCartWithProduct(
+        CustomerTestDataBuilder.existingCustomer().build(),
+        ProductTestDataBuilder.aProduct().build());
+
+    var found = shoppingCarts.findAllContainingItem(new ProductId());
+
+    assertThat(found).isEmpty();
+  }
+
+  private ShoppingCart persistShoppingCartWithProduct(Customer customer, Product product) {
+    customers.add(customer);
+
+    ShoppingCart shoppingCart = ShoppingCart.startShopping(customer.id());
+    shoppingCart.addItem(product, new Quantity(1));
+    shoppingCarts.add(shoppingCart);
+    return shoppingCart;
   }
 }
