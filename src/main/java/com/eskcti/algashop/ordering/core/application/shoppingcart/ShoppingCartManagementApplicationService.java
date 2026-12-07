@@ -1,5 +1,7 @@
 package com.eskcti.algashop.ordering.core.application.shoppingcart;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -8,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.eskcti.algashop.ordering.core.ports.in.shoppingcart.ForManagingShoppingCarts;
 import com.eskcti.algashop.ordering.core.ports.in.shoppingcart.ShoppingCartItemInput;
+import com.eskcti.algashop.ordering.core.domain.model.commons.Money;
 import com.eskcti.algashop.ordering.core.domain.model.commons.Quantity;
 import com.eskcti.algashop.ordering.core.domain.model.customer.CustomerId;
 import com.eskcti.algashop.ordering.core.domain.model.product.Product;
@@ -85,5 +88,34 @@ public class ShoppingCartManagementApplicationService implements ForManagingShop
         .orElseThrow(() -> new ShoppingCartNotFoundException(shoppingCartId.value()));
     shoppingCarts.remove(shoppingCart);
   }
+
+	@Override
+	public void changeProductAvailability(UUID productId, boolean available) {
+		List<ShoppingCart> affectedShoppingCarts = shoppingCarts.findAllContainingItem(new ProductId(productId));
+
+		if (affectedShoppingCarts.isEmpty()) {
+			return;
+		}
+
+		affectedShoppingCarts.forEach(shoppingCart -> {
+			shoppingCart.changeItemAvailability(new ProductId(productId), available);
+			shoppingCarts.add(shoppingCart);
+		});
+	}
+
+	@Override
+	public void refreshProductPrice(UUID productId, BigDecimal price) {
+		ProductId domainProductId = new ProductId(productId);
+		List<ShoppingCart> affectedShoppingCarts = shoppingCarts.findAllContainingItem(domainProductId);
+
+		if (affectedShoppingCarts.isEmpty()) {
+			return;
+		}
+
+		affectedShoppingCarts.forEach(shoppingCart -> {
+			shoppingCart.changeItemPrice(domainProductId, new Money(price));
+			shoppingCarts.add(shoppingCart);
+		});
+	}
 
 }

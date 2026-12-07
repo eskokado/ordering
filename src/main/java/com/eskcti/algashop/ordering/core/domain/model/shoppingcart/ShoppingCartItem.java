@@ -61,6 +61,15 @@ public class ShoppingCartItem {
     this.recalculateTotals();
   }
 
+	void changeAvailability(boolean available) {
+		this.setAvailable(available);
+	}
+
+	public void changeItemPrice(Money price) {
+		this.setPrice(price);
+		this.recalculateTotals();
+	}
+
   private void recalculateTotals() {
     this.setTotalAmount(price.multiply(quantity));
   }

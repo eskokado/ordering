@@ -40,6 +40,7 @@ public class ShoppingCart extends AbstractEventSourceEntity implements Aggregate
     this.setTotalItems(totalItems);
     this.setCreatedAt(createdAt);
     this.setItems(items);
+    this.setVersion(version);
   }
 
   public static ShoppingCart startShopping(CustomerId customerId) {
@@ -128,6 +129,17 @@ public class ShoppingCart extends AbstractEventSourceEntity implements Aggregate
     this.recalculateTotals();
   }
 
+  public void changeItemAvailability(ProductId productId, boolean available) {
+      ShoppingCartItem shoppingCartItem = this.findItem(productId);
+      shoppingCartItem.changeAvailability(available);
+  }
+
+  public void changeItemPrice(ProductId productId, Money price) {
+      ShoppingCartItem shoppingCartItem = this.findItem(productId);
+      shoppingCartItem.changeItemPrice(price);
+      this.recalculateTotals();
+  }
+
   public boolean containsUnavailableItems() {
     return items.stream().anyMatch(i -> !i.isAvailable());
   }
@@ -162,10 +174,6 @@ public class ShoppingCart extends AbstractEventSourceEntity implements Aggregate
 
   public Long version() {
     return version;
-  }
-
-  public void setVersion(Long version) {
-    this.version = version;
   }
 
   private void updateItem(ShoppingCartItem shoppingCartItem, Product product, Quantity quantity) {
@@ -225,6 +233,10 @@ public class ShoppingCart extends AbstractEventSourceEntity implements Aggregate
   private void setItems(Set<ShoppingCartItem> items) {
     Objects.requireNonNull(items);
     this.items = items;
+  }
+
+  private void setVersion(Long version) {
+      this.version = version;
   }
 
   @Override

@@ -1,6 +1,7 @@
 package com.eskcti.algashop.ordering.infrastructure.adapters.out.persistence.shoppingcart;
 
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ReflectionUtils;
 
 import com.eskcti.algashop.ordering.core.domain.model.customer.CustomerId;
+import com.eskcti.algashop.ordering.core.domain.model.product.ProductId;
 import com.eskcti.algashop.ordering.core.domain.model.shoppingcart.ShoppingCart;
 import com.eskcti.algashop.ordering.core.domain.model.shoppingcart.ShoppingCartId;
 import com.eskcti.algashop.ordering.core.domain.model.shoppingcart.ShoppingCarts;
@@ -95,4 +97,12 @@ public class ShoppingCartsPersistenceProvider implements ShoppingCarts {
     return persistenceRepository.findByCustomer_Id(customerId.value())
         .map(disassembler::toDomainEntity);
   }
+
+	@Override
+	public List<ShoppingCart> findAllContainingItem(ProductId productId) {
+		return persistenceRepository.findAllByItems_productId(productId.value())
+				.stream()
+				.map(disassembler::toDomainEntity)
+				.toList();
+	}
 }

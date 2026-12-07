@@ -1,5 +1,6 @@
 package com.eskcti.algashop.ordering.infrastructure.adapters.in.messaging.kafka.product;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -10,11 +11,20 @@ import org.springframework.stereotype.Component;
 
 import com.eskcti.algashop.ordering.core.application.product.event.ProductDelistedIntegrationEvent;
 import com.eskcti.algashop.ordering.core.application.product.event.ProductListedIntegrationEvent;
+import com.eskcti.algashop.ordering.core.application.product.event.ProductPriceChangedV2IntegrationEvent;
+import com.eskcti.algashop.ordering.core.ports.in.shoppingcart.ForManagingShoppingCarts;
+import com.eskcti.algashop.ordering.infrastructure.config.cache.ProductCacheManager;
+
+import jakarta.validation.Valid;
 
 @Component
 @Slf4j
 @KafkaListener(topics = {"#{algaShopMessagingKafkaProperties.productEventTopicName}"})
+@RequiredArgsConstructor 
 public class KafkaProductIntegrationEventListener {
+
+	private final ForManagingShoppingCarts forManagingShoppingCarts;
+	private final ProductCacheManager productCacheManager;
 
 	@KafkaHandler(isDefault = true)
 	public void handle(@Payload Object event,
@@ -29,6 +39,8 @@ public class KafkaProductIntegrationEventListener {
 			@Header(value = KafkaHeaders.RECEIVED_KEY) String messageKey) {
 		log.info("Received " + event.getClass());
 		log.info("MessageKey " + messageKey);
+		productCacheManager.evict(event.getProductId());
+		forManagingShoppingCarts.changeProductAvailability(event.getProductId(), true);
 	}
 
 	@KafkaHandler
@@ -36,6 +48,17 @@ public class KafkaProductIntegrationEventListener {
 			@Header(value = KafkaHeaders.RECEIVED_KEY) String messageKey) {
 		log.info("Received " + event.getClass());
 		log.info("MessageKey " + messageKey);
+		productCacheManager.evict(event.getProductId());
+		forManagingShoppingCarts.changeProductAvailability(event.getProductId(), false);
+	}
+
+	@KafkaHandler
+	public void handle(@Payload @Valid ProductPriceChangedV2IntegrationEvent event,
+			@Header(value = KafkaHeaders.RECEIVED_KEY) String messageKey) {
+		log.info("Received " + event.getClass());
+		log.info("MessageKey " + messageKey);
+		productCacheManager.evict(event.getProductId());
+		forManagingShoppingCarts.refreshProductPrice(event.getProductId(), event.getNewSalePrice());
 	}
 
 }
