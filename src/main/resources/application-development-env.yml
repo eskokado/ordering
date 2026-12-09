@@ -64,7 +64,11 @@ spring:
         spring.json.key.default.type: java.lang.String
         spring.json.value.default.type: java.lang.String
         spring.json.value.type.method: com.eskcti.algashop.ordering.infrastructure.config.kafka.KafkaConsumerTypeIdIdentifier.readType
-        spring.json.type.mapping: "ProductCatalog.ProductDelistedIntegrationEvent:com.eskcti.algashop.ordering.core.application.product.event.ProductDelistedIntegrationEvent,ProductCatalog.ProductListedIntegrationEvent:com.eskcti.algashop.ordering.core.application.product.event.ProductListedIntegrationEvent"
+        spring.json.type.mapping:
+          ProductCatalog.ProductDelistedIntegrationEvent:com.eskcti.algashop.ordering.core.application.product.event.ProductDelistedIntegrationEvent,
+          ProductCatalog.ProductListedIntegrationEvent:com.eskcti.algashop.ordering.core.application.product.event.ProductListedIntegrationEvent,
+          ProductCatalog.ProductPriceChangedIntegrationEvent:com.eskcti.algashop.ordering.core.application.product.event.ProductPriceChangedIntegrationEvent,
+          ProductCatalog.ProductPriceChangedV2IntegrationEvent:com.eskcti.algashop.ordering.core.application.product.event.ProductPriceChangedV2IntegrationEvent
 
 algashop:
   integrations:
